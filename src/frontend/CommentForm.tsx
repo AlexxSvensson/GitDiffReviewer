@@ -53,11 +53,15 @@ export function CommentForm({
     onCancel();
   }
 
+  // anchorRect is viewport-relative (from getBoundingClientRect at click time); since
+  // .comment-form is position: absolute, its coordinates must be document-relative —
+  // add the scroll offsets, otherwise the popover drifts off-screen the further down
+  // a long, many-file page the human has scrolled before opening it.
+  const left = Math.max(8, anchorRect.left + window.scrollX);
+  const top = anchorRect.bottom + window.scrollY + 4;
+
   return (
-    <div
-      class="comment-form"
-      style={{ left: `${Math.max(8, anchorRect.left)}px`, top: `${anchorRect.bottom + window.scrollY + 4}px` }}
-    >
+    <div class="comment-form" style={{ left: `${left}px`, top: `${top}px` }}>
       {verdictEntry?.kind === "verdict" && (
         <div class="comment-form-existing">
           <p class="comment-form-existing-label">Verdict</p>

@@ -238,7 +238,7 @@ tr.has-comment .d2h-code-side-linenumber::after {
 }
 
 .comment-form {
-  position: fixed;
+  position: absolute;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
