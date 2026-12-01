@@ -10,7 +10,7 @@ import {
 } from "./comment-state.js";
 import { CommentForm } from "./CommentForm.js";
 import { CommentsPanel } from "./CommentsPanel.js";
-import { FileSection } from "./FileSection.js";
+import { type DiffFormat, FileSection } from "./FileSection.js";
 import { matchesFilters, type VerdictFilter } from "./filters.js";
 import { saveComments } from "./save-client.js";
 import type { CommentTarget } from "./types.js";
@@ -29,6 +29,17 @@ const VERDICT_FILTER_OPTIONS: Array<[VerdictFilter, string]> = [
   ["none", "No verdict yet"],
 ];
 
+const DIFF_FORMAT_KEY = "diff-review:diff-format";
+
+/** Remembered side-by-side/unified choice; storage can be blocked, so default quietly. */
+function loadDiffFormat(): DiffFormat {
+  try {
+    return localStorage.getItem(DIFF_FORMAT_KEY) === "line-by-line" ? "line-by-line" : "side-by-side";
+  } catch {
+    return "side-by-side";
+  }
+}
+
 export function App({ payload }: { payload: ReviewPayload }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [verdicts, setVerdicts] = useState<VerdictMap>({});
@@ -37,6 +48,17 @@ export function App({ payload }: { payload: ReviewPayload }) {
   const [activeForm, setActiveForm] = useState<ActiveForm | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [showComments, setShowComments] = useState(false);
+  const [diffFormat, setDiffFormat] = useState<DiffFormat>(loadDiffFormat);
+
+  /** Switches every file between side-by-side and unified, and remembers it. */
+  function changeDiffFormat(next: DiffFormat): void {
+    setDiffFormat(next);
+    try {
+      localStorage.setItem(DIFF_FORMAT_KEY, next);
+    } catch {
+      // Not persisting is fine.
+    }
+  }
 
   const allComments = useMemo(() => combineComments(comments, verdicts), [comments, verdicts]);
   const commentEntries = useMemo(() => buildCommentEntries(comments, verdicts), [comments, verdicts]);
@@ -106,6 +128,22 @@ export function App({ payload }: { payload: ReviewPayload }) {
             </option>
           ))}
         </select>
+        <div class="diff-format-toggle" role="group" aria-label="Diff layout">
+          <button
+            type="button"
+            aria-pressed={diffFormat === "side-by-side"}
+            onClick={() => changeDiffFormat("side-by-side")}
+          >
+            Side-by-side
+          </button>
+          <button
+            type="button"
+            aria-pressed={diffFormat === "line-by-line"}
+            onClick={() => changeDiffFormat("line-by-line")}
+          >
+            Unified
+          </button>
+        </div>
         <button
           type="button"
           onClick={(event) =>
@@ -152,6 +190,7 @@ export function App({ payload }: { payload: ReviewPayload }) {
               <FileSection
                 key={file.path}
                 file={file}
+                diffFormat={diffFormat}
                 hidden={!matchesFilters(file, verdict, pathFilter, verdictFilter)}
                 verdict={verdict}
                 commentEntries={commentEntries}
