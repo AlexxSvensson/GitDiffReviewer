@@ -121,19 +121,22 @@ export function FileSection({
 
   // Put expand arrows in the gutter of each hunk-header row. Header rows are
   // in region order, so header N sits right below the gap with beforeRegion N.
-  // Side-by-side renders the header in both tables; only the left one gets buttons.
+  // Side-by-side renders the header in both tables, and both get the arrows.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const table = el.querySelector(".d2h-file-side-diff") ?? el.querySelector(".d2h-file-diff");
-    const headerCells = table
-      ? Array.from(table.querySelectorAll<HTMLElement>("td.d2h-code-side-linenumber.d2h-info, td.d2h-code-linenumber.d2h-info"))
-      : [];
-    for (const gap of gaps) {
-      const cell = gap.beforeRegion >= 0 ? headerCells[gap.beforeRegion] : undefined;
-      if (!cell) continue;
-      cell.classList.add("expand-cell");
-      cell.innerHTML = expandButtonsHtml(gap);
+    const sideTables = Array.from(el.querySelectorAll(".d2h-file-side-diff"));
+    const tables = sideTables.length > 0 ? sideTables : Array.from(el.querySelectorAll(".d2h-file-diff"));
+    for (const table of tables) {
+      const headerCells = Array.from(
+        table.querySelectorAll<HTMLElement>("td.d2h-code-side-linenumber.d2h-info, td.d2h-code-linenumber.d2h-info"),
+      );
+      for (const gap of gaps) {
+        const cell = gap.beforeRegion >= 0 ? headerCells[gap.beforeRegion] : undefined;
+        if (!cell) continue;
+        cell.classList.add("expand-cell");
+        cell.innerHTML = expandButtonsHtml(gap);
+      }
     }
   }, [renderedHtml, gaps]);
 
