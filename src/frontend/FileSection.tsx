@@ -3,11 +3,15 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { FilePayload } from "../review/types.js";
 import { annotateFile } from "./annotate.js";
 import type { CommentEntry, Verdict } from "./comment-state.js";
+import { buildDiff, EXPAND_STEP, expandGap, findGaps, type Gap, initialVisibility, parseFullDiff } from "./context-expand.js";
 import type { CommentTarget } from "./types.js";
 import { VerdictButtons } from "./VerdictButtons.js";
 
+export type DiffFormat = "side-by-side" | "line-by-line";
+
 export interface FileSectionProps {
   file: FilePayload;
+  diffFormat: DiffFormat;
   hidden: boolean;
   verdict: Verdict;
   commentEntries: CommentEntry[];
@@ -20,16 +24,67 @@ function fileLabel(file: FilePayload): string {
   return file.oldPath ? `${prefix}${file.oldPath} → ${file.path}` : `${prefix}${file.path}`;
 }
 
-export function FileSection({ file, hidden, verdict, commentEntries, onSetVerdict, onOpenForm }: FileSectionProps) {
-  const [expanded, setExpanded] = useState(false);
+/** Expand-button markup for a gap; data attributes carry the gap so the delegated click handler can act on it. */
+function expandButtonsHtml(gap: Gap): string {
+  const size = gap.end - gap.start;
+  const attrs = `data-gap-start="${gap.start}" data-gap-end="${gap.end}"`;
+  if (size <= EXPAND_STEP) {
+    return `<button type="button" class="expand-btn" ${attrs} data-expand="all" title="Show ${size} hidden lines">↕</button>`;
+  }
+  const up = `<button type="button" class="expand-btn" ${attrs} data-expand="up" title="Show ${EXPAND_STEP} lines above">↑</button>`;
+  const down = `<button type="button" class="expand-btn" ${attrs} data-expand="down" title="Show ${EXPAND_STEP} lines below">↓</button>`;
+  // Leading gap (above the first hunk) can only grow upwards from the hunk.
+  return gap.start === 0 ? up : down + up;
+}
+
+export function FileSection({
+  file,
+  diffFormat,
+  hidden,
+  verdict,
+  commentEntries,
+  onSetVerdict,
+  onOpenForm,
+}: FileSectionProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const fileButtonRef = useRef<HTMLButtonElement>(null);
 
-  const diffText = expanded ? file.expandedDiff : file.hunkDiff;
-  const renderedHtml = useMemo(
-    () => diffToHtml(diffText, { outputFormat: "side-by-side", drawFileList: false }),
-    [diffText],
+  // Incremental expansion needs the full-file diff; null falls back to the plain hunks/full toggle.
+  const parsed = useMemo(() => parseFullDiff(file.expandedDiff), [file.expandedDiff]);
+  const [visible, setVisible] = useState<boolean[] | null>(() => (parsed ? initialVisibility(parsed.lines) : null));
+  const [fallbackExpanded, setFallbackExpanded] = useState(false);
+
+  const gaps = useMemo(() => (visible ? findGaps(visible) : []), [visible]);
+  // Files that are all changes (new/deleted) have nothing to hide, so no full-file toggle.
+  const collapsible = useMemo(
+    () => !parsed || findGaps(initialVisibility(parsed.lines)).length > 0,
+    [parsed],
   );
+  const expanded = parsed && visible ? gaps.length === 0 : fallbackExpanded;
+  const trailingGap = gaps.find((gap) => gap.beforeRegion === -1);
+
+  const diffText = useMemo(() => {
+    if (parsed && visible) return buildDiff(parsed, visible);
+    return fallbackExpanded ? file.expandedDiff : file.hunkDiff;
+  }, [parsed, visible, fallbackExpanded, file.expandedDiff, file.hunkDiff]);
+  const renderedHtml = useMemo(
+    () => diffToHtml(diffText, { outputFormat: diffFormat, drawFileList: false }),
+    [diffText, diffFormat],
+  );
+
+  /** Toggles between the full file and the default 3-line context. */
+  function toggleFullFile(): void {
+    if (!parsed) {
+      setFallbackExpanded((current) => !current);
+      return;
+    }
+    setVisible(expanded ? initialVisibility(parsed.lines) : parsed.lines.map(() => true));
+  }
+
+  /** Reveals part of one hidden gap. */
+  function expand(gap: Gap, direction: "up" | "down" | "all"): void {
+    setVisible((current) => (current ? expandGap(current, gap, direction) : current));
+  }
 
   const changeCommentLines = useMemo(
     () =>
@@ -60,12 +115,46 @@ export function FileSection({ file, hidden, verdict, commentEntries, onSetVerdic
     });
   }, [renderedHtml, changeCommentLines]);
 
+  // Latest expand() for the native click listener below, which isn't re-bound per render.
+  const expandRef = useRef(expand);
+  expandRef.current = expand;
+
+  // Put expand arrows in the gutter of each hunk-header row. Header rows are
+  // in region order, so header N sits right below the gap with beforeRegion N.
+  // Side-by-side renders the header in both tables, and both get the arrows.
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const sideTables = Array.from(el.querySelectorAll(".d2h-file-side-diff"));
+    const tables = sideTables.length > 0 ? sideTables : Array.from(el.querySelectorAll(".d2h-file-diff"));
+    for (const table of tables) {
+      const headerCells = Array.from(
+        table.querySelectorAll<HTMLElement>("td.d2h-code-side-linenumber.d2h-info, td.d2h-code-linenumber.d2h-info"),
+      );
+      for (const gap of gaps) {
+        const cell = gap.beforeRegion >= 0 ? headerCells[gap.beforeRegion] : undefined;
+        if (!cell) continue;
+        cell.classList.add("expand-cell");
+        cell.innerHTML = expandButtonsHtml(gap);
+      }
+    }
+  }, [renderedHtml, gaps]);
+
   // Delegated click-to-comment on annotated rows — diff2html's markup isn't
   // Preact-managed, so this stays a plain native listener on the container.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return undefined;
     function handleClick(event: MouseEvent): void {
+      const expandButton = (event.target as HTMLElement).closest<HTMLElement>("[data-expand]");
+      if (expandButton) {
+        const { gapStart, gapEnd, expand: direction } = expandButton.dataset;
+        expandRef.current(
+          { start: Number(gapStart), end: Number(gapEnd), beforeRegion: 0 },
+          direction as "up" | "down" | "all",
+        );
+        return;
+      }
       const row = (event.target as HTMLElement).closest<HTMLElement>("tr[data-file][data-line]");
       if (!row?.dataset.file || !row.dataset.line) return;
       onOpenForm({ scope: "change", file: row.dataset.file, line: row.dataset.line }, row.getBoundingClientRect());
@@ -89,11 +178,26 @@ export function FileSection({ file, hidden, verdict, commentEntries, onSetVerdic
           {fileCommentCount > 0 && <span class="comment-badge">{fileCommentCount}</span>}
         </button>
         <VerdictButtons verdict={verdict} onChange={(next) => onSetVerdict(file.path, next)} />
-        <button type="button" onClick={() => setExpanded((current) => !current)}>
-          {expanded ? "Show hunks only" : "Show full file"}
-        </button>
+        {collapsible && (
+          <button type="button" onClick={toggleFullFile}>
+            {expanded ? "Show hunks only" : "Show full file"}
+          </button>
+        )}
       </div>
       <div ref={containerRef} class="review-file-diff" dangerouslySetInnerHTML={{ __html: renderedHtml }} />
+      {trailingGap && (
+        <div class="expand-trailing">
+          {trailingGap.end - trailingGap.start <= EXPAND_STEP ? (
+            <button type="button" onClick={() => expand(trailingGap, "all")}>
+              ↕ Show remaining {trailingGap.end - trailingGap.start} lines
+            </button>
+          ) : (
+            <button type="button" onClick={() => expand(trailingGap, "down")}>
+              ↓ Show {EXPAND_STEP} more lines
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

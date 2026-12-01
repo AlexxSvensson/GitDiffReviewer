@@ -106,10 +106,12 @@ agent sees it like any other comment.
 
 ## Diff view features
 
-- **Side-by-side rendering** (old on the left, new on the right), including
-  added/deleted/renamed/binary files.
-- **Two context levels** per file: the default hunk view, or "Show full
-  file" to see the whole file with changes highlighted.
+- **Side-by-side or unified rendering** — side-by-side (old on the left, new
+  on the right) or a single column, switched in the toolbar and remembered
+  between reviews. Covers added/deleted/renamed/binary files.
+- **Expandable context**, GitLab-style: ↑/↓ arrows on each hunk header reveal
+  20 more unchanged lines at a time (↕ when the gap is 20 lines or fewer),
+  plus "Show full file" to see the whole file with changes highlighted.
 - **Filter by path** (substring match) and by **verdict** (all / good / bad /
   no verdict yet) — both apply together.
 
