@@ -4,6 +4,7 @@ import type { FilePayload } from "../review/types.js";
 import { annotateFile } from "./annotate.js";
 import type { CommentEntry, Verdict } from "./comment-state.js";
 import { buildDiff, EXPAND_STEP, expandGap, findGaps, type Gap, initialVisibility, parseFullDiff } from "./context-expand.js";
+import { highlightFile } from "./highlight.js";
 import type { CommentTarget } from "./types.js";
 import { VerdictButtons } from "./VerdictButtons.js";
 
@@ -100,9 +101,11 @@ export function FileSection({
     [commentEntries, file.path],
   );
 
-  // Re-annotate rows every time diff2html's output is swapped in (context toggle).
+  // Re-annotate and re-highlight rows every time diff2html's output is swapped in (context toggle).
   useEffect(() => {
-    if (containerRef.current) annotateFile(containerRef.current, file.path);
+    if (!containerRef.current) return;
+    annotateFile(containerRef.current, file.path);
+    highlightFile(containerRef.current);
   }, [renderedHtml, file.path]);
 
   // Mark rows that already have a change-scope comment with a visible dot,

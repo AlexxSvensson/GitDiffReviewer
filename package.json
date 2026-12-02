@@ -25,6 +25,7 @@
     "@toon-format/toon": "^2.1.0",
     "axi-sdk-js": "^0.1.8",
     "diff2html": "^3.4.56",
+    "highlight.js": "^11.11.1",
     "preact": "^10.29.4"
   },
   "devDependencies": {
