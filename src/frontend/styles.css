@@ -1,4 +1,10 @@
 @import "diff2html/bundles/css/diff2html.min.css";
+@import "highlight.js/styles/github.min.css";
+
+/* The highlight.js theme paints .hljs white, which would hide the added/removed row colours. */
+.d2h-code-line-ctn.hljs {
+  background: transparent;
+}
 
 body {
   margin: 0;
