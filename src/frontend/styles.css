@@ -1,6 +1,21 @@
 @import "diff2html/bundles/css/diff2html.min.css";
 @import "highlight.js/styles/github.min.css";
 
+/*
+ * Paler added/removed backgrounds (GitHub's palette) than diff2html's defaults,
+ * so syntax-highlight colours keep enough contrast on changed lines.
+ */
+:root {
+  --d2h-ins-bg-color: #e6ffec;
+  --d2h-ins-border-color: #c6ebd0;
+  --d2h-ins-highlight-bg-color: #c9f3d3;
+  --d2h-change-ins-color: #e6ffec;
+  --d2h-del-bg-color: #ffebe9;
+  --d2h-del-border-color: #f5c6c3;
+  --d2h-del-highlight-bg-color: #ffd1cd;
+  --d2h-change-del-color: #ffebe9;
+}
+
 /* The highlight.js theme paints .hljs white, which would hide the added/removed row colours. */
 .d2h-code-line-ctn.hljs {
   background: transparent;
