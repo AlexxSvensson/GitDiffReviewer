@@ -1,31 +1,80 @@
 @import "diff2html/bundles/css/diff2html.min.css";
-@import "highlight.js/styles/github.min.css";
-
 /*
- * Paler added/removed backgrounds (GitHub's palette) than diff2html's defaults,
- * so syntax-highlight colours keep enough contrast on changed lines.
+ * The diff area uses diff2html's dark scheme with Claude Code-style colours:
+ * saturated red/green rows and VS Code Dark+-like syntax colours, so changes
+ * and syntax both stand out. The page chrome around it uses the same dark palette.
  */
 :root {
-  --d2h-ins-bg-color: #e6ffec;
-  --d2h-ins-border-color: #c6ebd0;
-  --d2h-ins-highlight-bg-color: #c9f3d3;
-  --d2h-change-ins-color: #e6ffec;
-  --d2h-del-bg-color: #ffebe9;
-  --d2h-del-border-color: #f5c6c3;
-  --d2h-del-highlight-bg-color: #ffd1cd;
-  --d2h-change-del-color: #ffebe9;
+  color-scheme: dark;
+  --bg: #181818;
+  --surface: #1f1f1f;
+  --surface-2: #2a2a2a;
+  --button: #2d2d2d;
+  --button-hover: #3a3a3a;
+  --border: #3c3c3c;
+  --text: #d4d4d4;
+  --muted: #9198a1;
+  --accent: #1f6feb;
+  --accent-text: #58a6ff;
+  --danger: #f85149;
+  --success: #3fb950;
+  --success-strong: #238636;
+
+  --d2h-dark-color: #d4d4d4;
+  --d2h-dark-bg-color: #1e1e1e;
+  --d2h-dark-border-color: #3c3c3c;
+  --d2h-dark-dim-color: #858585;
+  --d2h-dark-line-border-color: #2a2a2a;
+  --d2h-dark-file-header-bg-color: #252526;
+  --d2h-dark-file-header-border-color: #3c3c3c;
+  --d2h-dark-empty-placeholder-bg-color: #252526;
+  --d2h-dark-empty-placeholder-border-color: #2a2a2a;
+  --d2h-dark-ins-bg-color: #173d1f;
+  --d2h-dark-ins-border-color: #2b6b38;
+  --d2h-dark-ins-highlight-bg-color: #2e7d3c;
+  --d2h-dark-change-ins-color: #173d1f;
+  --d2h-dark-del-bg-color: #4b1a1d;
+  --d2h-dark-del-border-color: #8a2c33;
+  --d2h-dark-del-highlight-bg-color: #922f37;
+  --d2h-dark-change-del-color: #4b1a1d;
+  --d2h-dark-info-bg-color: #1d2b3f;
+  --d2h-dark-info-border-color: #2f4a6e;
 }
 
-/* The highlight.js theme paints .hljs white, which would hide the added/removed row colours. */
-.d2h-code-line-ctn.hljs {
-  background: transparent;
+/* Syntax colours (VS Code Dark+). Background stays transparent so row colours show through. */
+.d2h-code-line-ctn.hljs { background: transparent; color: #d4d4d4; }
+.hljs-keyword, .hljs-meta .hljs-keyword, .hljs-template-tag, .hljs-doctag { color: #c586c0; }
+.hljs-literal, .hljs-built_in, .hljs-type, .hljs-name, .hljs-selector-tag, .hljs-variable.language_ { color: #569cd6; }
+.hljs-string, .hljs-meta .hljs-string, .hljs-char.escape_ { color: #ce9178; }
+.hljs-regexp { color: #d16969; }
+.hljs-number, .hljs-symbol, .hljs-bullet { color: #b5cea8; }
+.hljs-title.function_, .hljs-title.function_.invoke__, .hljs-section { color: #dcdcaa; }
+.hljs-title, .hljs-title.class_, .hljs-title.class_.inherited__ { color: #4ec9b0; }
+.hljs-attr, .hljs-attribute, .hljs-property, .hljs-params, .hljs-variable, .hljs-template-variable { color: #9cdcfe; }
+.hljs-selector-class, .hljs-selector-id, .hljs-selector-pseudo { color: #d7ba7d; }
+.hljs-meta { color: #c586c0; }
+.hljs-subst { color: #d4d4d4; }
+.hljs-comment, .hljs-quote { color: #8b949e; font-style: italic; }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: bold; }
+
+/* Native controls default to black text; inherit the theme instead. */
+button,
+input,
+select,
+textarea {
+  color: inherit;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.15);
 }
 
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  background: #f6f8fa;
-  color: #1f2328;
+  background: var(--bg);
+  color: var(--text);
 }
 
 .review-toolbar {
@@ -36,29 +85,29 @@ body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  background: #fff;
-  border-bottom: 1px solid #d0d7de;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
 .review-toolbar button {
   padding: 0.4rem 0.75rem;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: #f6f8fa;
+  background: var(--button);
   cursor: pointer;
   white-space: nowrap;
 }
 
 .review-done-button {
   margin-left: auto;
-  background: #1f883d !important;
+  background: var(--success-strong) !important;
   color: #fff;
-  border-color: #1f883d !important;
+  border-color: var(--success-strong) !important;
 }
 
 .review-pending-count {
   font-size: 0.85rem;
-  color: #57606a;
+  color: var(--muted);
 }
 
 .review-path-filter {
@@ -66,17 +115,18 @@ body {
   min-width: 8rem;
   max-width: 24rem;
   padding: 0.4rem 0.6rem;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 0.9rem;
+  background: var(--bg);
 }
 
 .review-verdict-filter {
   padding: 0.4rem 0.6rem;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 0.9rem;
-  background: #fff;
+  background: var(--surface);
   cursor: pointer;
 }
 
@@ -85,13 +135,13 @@ body {
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  background: #fff;
-  border-bottom: 1px solid #d0d7de;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
 .comments-panel-empty {
   margin: 0;
-  color: #57606a;
+  color: var(--muted);
   font-size: 0.9rem;
 }
 
@@ -101,7 +151,7 @@ body {
   align-items: start;
   gap: 0.25rem 0.75rem;
   padding: 0.5rem 0.75rem;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--border);
   border-radius: 6px;
 }
 
@@ -120,27 +170,27 @@ body {
   text-transform: uppercase;
   font-size: 0.7rem;
   font-weight: 600;
-  background: #eaeef2;
-  color: #57606a;
+  background: var(--surface-2);
+  color: var(--muted);
 }
 
 .comments-panel-item-scope-change {
-  background: #ddf4ff;
-  color: #0969da;
+  background: rgba(56, 139, 253, 0.15);
+  color: var(--accent-text);
 }
 
 .comments-panel-item-scope-file {
-  background: #fff8c5;
-  color: #9a6700;
+  background: rgba(210, 153, 34, 0.15);
+  color: #d29922;
 }
 
 .comments-panel-item-scope-global {
-  background: #dafbe1;
-  color: #1a7f37;
+  background: rgba(46, 160, 67, 0.2);
+  color: var(--success);
 }
 
 .comments-panel-item-target {
-  color: #57606a;
+  color: var(--muted);
 }
 
 .comments-panel-item-body {
@@ -158,12 +208,12 @@ body {
   cursor: pointer;
   font-size: 1.1rem;
   line-height: 1;
-  color: #57606a;
+  color: var(--muted);
   padding: 0.1rem 0.3rem;
 }
 
 .comments-panel-item-remove:hover {
-  color: #cf222e;
+  color: var(--danger);
 }
 
 .review-file-list {
@@ -178,8 +228,8 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 0.5rem 0.75rem;
-  background: #fff;
-  border: 1px solid #d0d7de;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-bottom: none;
   border-radius: 6px 6px 0 0;
   font-family: ui-monospace, monospace;
@@ -188,14 +238,15 @@ body {
 
 .review-file-toolbar button {
   padding: 0.25rem 0.6rem;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: #f6f8fa;
+  background: var(--button);
   cursor: pointer;
 }
 
 .review-file-diff {
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--border);
+  background: #1e1e1e;
   border-radius: 0 0 6px 6px;
   overflow-x: auto;
 }
@@ -209,7 +260,7 @@ body {
   margin-left: 0.35rem;
   padding: 0 0.3rem;
   border-radius: 999px;
-  background: #0969da;
+  background: var(--accent);
   color: #fff;
   font-size: 0.7rem;
   font-weight: 600;
@@ -226,7 +277,7 @@ tr.has-comment .d2h-code-linenumber::after {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #0969da;
+  background: #58a6ff;
   transform: translateY(-50%);
 }
 
@@ -245,15 +296,15 @@ tr.has-comment .d2h-code-linenumber::after {
 }
 
 .verdict-button.verdict-good.active {
-  background: #dafbe1 !important;
-  border-color: #1f883d !important;
-  color: #1a7f37;
+  background: rgba(46, 160, 67, 0.2) !important;
+  border-color: var(--success-strong) !important;
+  color: var(--success);
 }
 
 .verdict-button.verdict-bad.active {
-  background: #ffebe9 !important;
-  border-color: #cf222e !important;
-  color: #cf222e;
+  background: rgba(248, 81, 73, 0.15) !important;
+  border-color: var(--danger) !important;
+  color: var(--danger);
 }
 
 .comment-form {
@@ -263,10 +314,10 @@ tr.has-comment .d2h-code-linenumber::after {
   gap: 0.5rem;
   width: min(24rem, calc(100vw - 2rem));
   padding: 0.75rem;
-  background: #fff;
-  border: 1px solid #d0d7de;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
-  box-shadow: 0 4px 16px rgba(31, 35, 40, 0.15);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
 }
 
 .comment-form-existing {
@@ -274,7 +325,7 @@ tr.has-comment .d2h-code-linenumber::after {
   flex-direction: column;
   gap: 0.4rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid #d0d7de;
+  border-bottom: 1px solid var(--border);
 }
 
 .comment-form-existing-label {
@@ -283,7 +334,7 @@ tr.has-comment .d2h-code-linenumber::after {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.02em;
-  color: #57606a;
+  color: var(--muted);
 }
 
 .comment-form-existing-item {
@@ -291,8 +342,8 @@ tr.has-comment .d2h-code-linenumber::after {
   flex-direction: column;
   gap: 0.35rem;
   padding: 0.5rem 0.6rem;
-  background: #f6f8fa;
-  border: 1px solid #d0d7de;
+  background: var(--button);
+  border: 1px solid var(--border);
   border-radius: 6px;
 }
 
@@ -310,7 +361,7 @@ tr.has-comment .d2h-code-linenumber::after {
   cursor: pointer;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #cf222e;
+  color: var(--danger);
   padding: 0.1rem 0.3rem;
 }
 
@@ -322,8 +373,9 @@ tr.has-comment .d2h-code-linenumber::after {
   width: 100%;
   box-sizing: border-box;
   padding: 0.5rem;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--border);
   border-radius: 6px;
+  background: var(--bg);
   font: inherit;
   resize: vertical;
 }
@@ -336,14 +388,14 @@ tr.has-comment .d2h-code-linenumber::after {
 
 .comment-form-delete {
   margin-right: auto;
-  color: #cf222e;
+  color: var(--danger);
 }
 
 .comment-form-actions button {
   padding: 0.3rem 0.7rem;
-  border: 1px solid #d0d7de;
+  border: 1px solid var(--border);
   border-radius: 6px;
-  background: #f6f8fa;
+  background: var(--button);
   cursor: pointer;
 }
 
@@ -352,7 +404,7 @@ tr.has-comment .d2h-code-linenumber::after {
   text-align: center;
   font-family: system-ui, sans-serif;
   font-size: 1.1rem;
-  color: #1f2328;
+  color: var(--text);
 }
 
 /* Side-by-side / unified switch: two joined buttons, the active one filled. */
@@ -374,8 +426,8 @@ tr.has-comment .d2h-code-linenumber::after {
 }
 
 .review-toolbar .diff-format-toggle button[aria-pressed="true"] {
-  background: #0969da;
-  border-color: #0969da;
+  background: var(--accent);
+  border-color: var(--accent);
   color: #fff;
 }
 
@@ -396,23 +448,23 @@ td.expand-cell {
   align-self: stretch;
   padding: 0;
   border: none;
-  background: #ddf4ff;
-  color: #0969da;
+  background: #1d2b3f;
+  color: #79c0ff;
   font-size: 0.85rem;
   line-height: 1;
   cursor: pointer;
 }
 
 .expand-btn:hover {
-  background: #0969da;
+  background: #1f6feb;
   color: #fff;
 }
 
 .expand-trailing {
-  border: 1px solid #d0d7de;
+  border: 1px solid #3c3c3c;
   border-top: none;
   border-radius: 0 0 6px 6px;
-  background: #ddf4ff;
+  background: #1d2b3f;
 }
 
 .expand-trailing button {
@@ -420,12 +472,12 @@ td.expand-cell {
   padding: 0.3rem;
   border: none;
   background: none;
-  color: #0969da;
+  color: #79c0ff;
   font-size: 0.8rem;
   cursor: pointer;
 }
 
 .expand-trailing button:hover {
-  background: #0969da;
+  background: #1f6feb;
   color: #fff;
 }

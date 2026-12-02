@@ -1,10 +1,11 @@
 import { html as diffToHtml } from "diff2html";
+import { ColorSchemeType } from "diff2html/lib-esm/types.js";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { FilePayload } from "../review/types.js";
 import { annotateFile } from "./annotate.js";
 import type { CommentEntry, Verdict } from "./comment-state.js";
 import { buildDiff, EXPAND_STEP, expandGap, findGaps, type Gap, initialVisibility, parseFullDiff } from "./context-expand.js";
-import { highlightFile } from "./highlight.js";
+import { highlightFile, highlightSides } from "./highlight.js";
 import type { CommentTarget } from "./types.js";
 import { VerdictButtons } from "./VerdictButtons.js";
 
@@ -52,6 +53,8 @@ export function FileSection({
 
   // Incremental expansion needs the full-file diff; null falls back to the plain hunks/full toggle.
   const parsed = useMemo(() => parseFullDiff(file.expandedDiff), [file.expandedDiff]);
+  // Whole-file highlighting is done once per file, not on every expand.
+  const highlighted = useMemo(() => highlightSides(parsed, file.path), [parsed, file.path]);
   const [visible, setVisible] = useState<boolean[] | null>(() => (parsed ? initialVisibility(parsed.lines) : null));
   const [fallbackExpanded, setFallbackExpanded] = useState(false);
 
@@ -69,7 +72,7 @@ export function FileSection({
     return fallbackExpanded ? file.expandedDiff : file.hunkDiff;
   }, [parsed, visible, fallbackExpanded, file.expandedDiff, file.hunkDiff]);
   const renderedHtml = useMemo(
-    () => diffToHtml(diffText, { outputFormat: diffFormat, drawFileList: false }),
+    () => diffToHtml(diffText, { outputFormat: diffFormat, drawFileList: false, colorScheme: ColorSchemeType.DARK }),
     [diffText, diffFormat],
   );
 
@@ -105,8 +108,8 @@ export function FileSection({
   useEffect(() => {
     if (!containerRef.current) return;
     annotateFile(containerRef.current, file.path);
-    highlightFile(containerRef.current);
-  }, [renderedHtml, file.path]);
+    highlightFile(containerRef.current, file.path, highlighted);
+  }, [renderedHtml, file.path, highlighted]);
 
   // Mark rows that already have a change-scope comment with a visible dot,
   // so a comment is discoverable where it lives instead of only in the list.
